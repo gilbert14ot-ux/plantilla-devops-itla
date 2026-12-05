@@ -1,56 +1,193 @@
-# Plantilla DevOps — Electiva 1 (ITLA 2026-C-3)
+# Proyecto DevOps — Electiva 1 (ITLA 2026-C-3)
 
-Aplicación web mínima (lista de tareas) con todo lo necesario para practicar un pipeline **CI/CD** sin cuentas pagas ni Azure:
+Aplicación web de gestión de tareas desarrollada con Node.js, Express y SQLite. El proyecto implementa prácticas de integración continua (CI), pruebas automatizadas, análisis estático, contenedorización con Docker y monitoreo básico.
 
-| Pieza | Archivo | Para qué sirve |
+## 1. Tecnologías utilizadas
+
+| Tecnología | Uso |
+|---|---|
+| Node.js 24 | Entorno de ejecución |
+| Express | Desarrollo del backend y API REST |
+| SQLite | Persistencia de datos |
+| better-sqlite3 | Conexión con la base de datos |
+| HTML, CSS y JavaScript | Interfaz web |
+| Jest y Supertest | Pruebas automatizadas |
+| ESLint | Análisis estático del código |
+| Docker | Contenedorización |
+| Git y GitHub | Control de versiones y repositorio |
+| GitHub Actions | Integración continua |
+
+## 2. Arquitectura del proyecto
+
+La aplicación está organizada de la siguiente manera:
+
+- `src/app.js`: configuración de Express, rutas de la API, métricas y registros.
+- `src/server.js`: inicia el servidor.
+- `public/index.html`: interfaz web de gestión de tareas.
+- `database/database.js`: configuración y creación de la base de datos SQLite.
+- `tests/app.test.js`: pruebas automatizadas.
+- `eslint.config.js`: configuración del análisis estático.
+- `Dockerfile`: instrucciones para construir la imagen Docker.
+- `.github/workflows/ci.yml`: configuración del pipeline de GitHub Actions.
+
+## 3. Funcionalidades
+
+El sistema permite:
+
+- Consultar las tareas registradas.
+- Crear nuevas tareas.
+- Marcar tareas como completadas o pendientes.
+- Eliminar tareas.
+- Guardar los datos de forma persistente mediante SQLite.
+
+### Endpoints de la API
+
+| Método | Endpoint | Descripción |
 |---|---|---|
-| App Node.js/Express | `src/app.js`, `src/server.js` | API de tareas + `/health` y `/metrics` |
-| Frontend estático | `public/index.html` | Se publica en GitHub Pages |
-| Pruebas automatizadas | `tests/app.test.js` | Jest + Supertest con cobertura |
-| Contenedor | `Dockerfile` | Imagen de producción con *healthcheck* |
-| Pipeline | `.github/workflows/ci.yml` | Lint → pruebas → build Docker → deploy a Pages |
+| GET | `/api/tareas` | Consultar todas las tareas |
+| POST | `/api/tareas` | Crear una tarea |
+| PATCH | `/api/tareas/:id` | Cambiar el estado de una tarea |
+| DELETE | `/api/tareas/:id` | Eliminar una tarea |
+| GET | `/health` | Comprobar el estado de la aplicación |
+| GET | `/metrics` | Consultar métricas básicas |
 
-## Requisitos (gratis)
-- Cuenta de **GitHub** (usa un repositorio **público**: GitHub Actions es gratuito).
-- **Git** y **Node.js 20+**. Opcional para probar el contenedor en tu PC: **Docker Desktop**.
+## 4. Requisitos de instalación
 
-## Ejecutar en tu computadora
+Para ejecutar el proyecto localmente se necesita:
+
+- Node.js 24.
+- npm.
+- Git.
+
+Para ejecutar el proyecto mediante contenedores también se necesita Docker Desktop.
+
+## 5. Instalación y ejecución local
+
+Clonar el repositorio:
+
 ```bash
-npm install
-npm test          # pruebas + cobertura
-npm start         # http://localhost:3000
+git clone https://github.com/gilbert14ot-ux/plantilla-devops-itla.git
 ```
-Endpoints: `GET /health`, `GET /metrics`, `GET/POST /api/tareas`, `PATCH /api/tareas/:id`.
 
-Con Docker:
+Entrar en la carpeta:
+
 ```bash
-docker build -t tareas-devops .
-docker run -p 3000:3000 tareas-devops
+cd plantilla-devops-itla
 ```
 
-## Subirlo a GitHub y activar el pipeline
-1. Crea un repositorio **público** vacío en GitHub (sin README).
-2. En la carpeta de la plantilla:
-   ```bash
-   git init
-   git add .
-   git commit -m "Plantilla inicial"
-   git branch -M main
-   git remote add origin https://github.com/TU_USUARIO/TU_REPO.git
-   git push -u origin main
-   ```
-3. En GitHub: **Settings → Pages → Source: GitHub Actions**.
-4. Abre la pestaña **Actions**: verás el workflow *CI/CD* ejecutándose. Cuando termine, la URL de tu página aparece en el job *Despliegue a GitHub Pages*.
+Instalar las dependencias:
 
-## Práctica 3 — qué debes agregar
-- Al menos **2 pruebas nuevas** (por ejemplo: borrar tareas, validar títulos largos).
-- Una funcionalidad nueva pequeña con su prueba (ej. `DELETE /api/tareas/:id`).
-- Provocar a propósito una prueba fallida, mostrar que el pipeline se pone en **rojo**, corregirla y mostrarlo en **verde**.
-- Completar este README con la explicación de cada etapa del pipeline.
+```bash
+npm ci
+```
 
-## Proyecto Final — cómo extenderla
-- Persistencia con **SQLite** (o MongoDB) en lugar del arreglo en memoria.
-- Publicar la imagen en **GitHub Container Registry** (`ghcr.io`) desde el pipeline.
-- Análisis estático real (ESLint) y umbral de cobertura mínima.
-- Monitoreo: usar `/metrics` y los logs JSON; definir al menos una **alerta** (ej. errores > 0).
-- Documentar: guía de instalación, manual de operaciones y lecciones aprendidas.
+Ejecutar las pruebas automatizadas:
+
+```bash
+npm test
+```
+
+Ejecutar el análisis estático:
+
+```bash
+npm run lint
+```
+
+Iniciar el servidor:
+
+```bash
+npm start
+```
+
+La aplicación estará disponible en:
+
+`http://localhost:3000`
+
+## 6. Pruebas automatizadas
+
+El proyecto utiliza Jest y Supertest para comprobar el funcionamiento de la API.
+
+Actualmente cuenta con 9 pruebas automatizadas que verifican:
+
+- Consulta de tareas.
+- Creación de tareas.
+- Validación de títulos obligatorios.
+- Eliminación de tareas.
+- Manejo de tareas inexistentes.
+- Cambio del estado de una tarea.
+- Funcionamiento del endpoint de salud.
+- Consulta de métricas.
+
+La ejecución de las pruebas genera un informe de cobertura.
+
+## 7. Contenedorización con Docker
+
+El proyecto utiliza Docker para ejecutar la aplicación en un entorno aislado.
+
+Construir la imagen:
+
+```bash
+docker build -t plantilla-devops-itla .
+```
+
+Crear y ejecutar el contenedor:
+
+```bash
+docker run -d --name devops-app -p 3000:3000 -v devops-data:/app/database plantilla-devops-itla
+```
+
+El volumen `devops-data` permite conservar la base de datos SQLite aunque el contenedor sea eliminado y creado nuevamente.
+
+Consultar los contenedores activos:
+
+```bash
+docker ps
+```
+
+Consultar los registros de la aplicación:
+
+```bash
+docker logs devops-app
+```
+
+## 8. Integración continua (CI) con GitHub Actions
+
+El proyecto cuenta con un workflow ubicado en `.github/workflows/ci.yml`.
+
+Este pipeline se ejecuta automáticamente cuando se realiza un `push` a la rama `main` o se crea un Pull Request dirigido a dicha rama.
+
+### Etapas del pipeline
+
+1. **Descarga del repositorio:** obtiene el código fuente desde GitHub.
+2. **Configuración de Node.js:** prepara el entorno de ejecución.
+3. **Instalación de dependencias:** instala los paquetes mediante `npm ci`.
+4. **Análisis estático:** ejecuta ESLint para detectar problemas en el código.
+5. **Pruebas automatizadas:** ejecuta Jest y genera el informe de cobertura.
+6. **Construcción Docker:** verifica que la imagen de la aplicación pueda construirse correctamente.
+
+El resultado de cada ejecución puede consultarse desde la pestaña Actions del repositorio.
+
+## 9. Monitoreo básico
+
+La aplicación incorpora mecanismos básicos de monitoreo:
+
+- **Health check:** el endpoint `/health` permite comprobar si la aplicación responde correctamente.
+- **Logs estructurados:** registra las solicitudes HTTP en formato JSON, incluyendo método, ruta, código de respuesta y tiempo de ejecución.
+- **Métricas:** el endpoint `/metrics` muestra el número de solicitudes, errores, tareas registradas y tiempo de actividad.
+
+Los registros también pueden consultarse mediante `docker logs devops-app`.
+
+## 10. Repositorio
+
+GitHub:
+
+https://github.com/gilbert14ot-ux/plantilla-devops-itla
+
+## 11. Mejoras pendientes del proyecto final
+
+Como parte de la evolución del proyecto se contempla:
+
+- Publicación automática de imágenes Docker en GitHub Container Registry (GHCR).
+- Automatización del despliegue.
+- Configuración de alertas para detectar errores.
+- Documentación del manual de operaciones y lecciones aprendidas.
