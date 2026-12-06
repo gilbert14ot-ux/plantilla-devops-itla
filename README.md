@@ -183,11 +183,9 @@ GitHub:
 
 https://github.com/gilbert14ot-ux/plantilla-devops-itla
 
-## 11. Mejoras pendientes del proyecto final
-
-Como parte de la evolución del proyecto se contempla:
-
-- Publicación automática de imágenes Docker en GitHub Container Registry (GHCR).
-- Automatización del despliegue.
-- Configuración de alertas para detectar errores.
-- Documentación del manual de operaciones y lecciones aprendidas.
+## 11. Despliegue, Operaciones y Documentación DevOps
+- **Aplicación en producción (Render):** https://plantilla-devops-itla-latest.onrender.com
+- **Imagen Docker pública (GHCR):** `ghcr.io/gilbert14ot-ux/plantilla-devops-itla:latest`
+- **Canal de alertas (ntfy.sh):** https://ntfy.sh/itla-devops-gilbert-2026
+- **Documentación del pipeline CI/CD:** [docs/PIPELINE.md](docs/PIPELINE.md)
+- **Manual de operaciones y lecciones aprendidas:** [docs/MANUAL_OPERACIONES.md](docs/MANUAL_OPERACIONES.md)
