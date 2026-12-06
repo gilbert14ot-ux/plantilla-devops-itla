@@ -2,6 +2,31 @@ const express = require('express');
 const path = require('path');
 const { db: defaultDb, createDatabase } = require('../database/database');
 
+async function enviarAlerta(titulo, mensaje) {
+    const webhookUrl = process.env.ALERT_WEBHOOK_URL;
+    if (!webhookUrl || process.env.NODE_ENV === 'test') {
+        return;
+    }
+
+    try {
+        await fetch(webhookUrl, {
+            method: 'POST',
+            headers: {
+                Title: titulo,
+                Priority: 'high'
+            },
+            body: mensaje
+        });
+    } catch (err) {
+        console.error(JSON.stringify({
+            nivel: 'error',
+            mensaje: 'No se pudo enviar la alerta',
+            detalle: err.message,
+            timestamp: new Date().toISOString()
+        }));
+    }
+}
+
 function createApp(database) {
     const app = express();
 
@@ -21,24 +46,34 @@ function createApp(database) {
         inicio: Date.now()
     };
 
-    // Registro de solicitudes
+    // Registro estructurado de solicitudes y alertas en errores 5xx
     app.use((req, res, next) => {
         metricas.solicitudes++;
 
         const t0 = Date.now();
 
         res.on('finish', () => {
+            let nivel = 'info';
+
             if (res.statusCode >= 500) {
                 metricas.errores++;
+                nivel = 'error';
+                enviarAlerta(
+                    'Error 500 en App DevOps',
+                    `${req.method} ${req.path} respondio con HTTP ${res.statusCode}`
+                );
+            } else if (res.statusCode >= 400) {
+                nivel = 'warn';
             }
 
             if (process.env.NODE_ENV !== 'test') {
                 console.log(JSON.stringify({
-                    nivel: 'info',
+                    nivel,
                     metodo: req.method,
                     ruta: req.path,
                     estado: res.statusCode,
-                    ms: Date.now() - t0
+                    ms: Date.now() - t0,
+                    timestamp: new Date().toISOString()
                 }));
             }
         });
@@ -151,6 +186,24 @@ function createApp(database) {
 
         res.json({
             mensaje: 'Tarea eliminada correctamente'
+        });
+    });
+
+    // Manejador global de errores inesperados
+    // eslint-disable-next-line no-unused-vars
+    app.use((err, req, res, next) => {
+        if (process.env.NODE_ENV !== 'test') {
+            console.error(JSON.stringify({
+                nivel: 'error',
+                metodo: req.method,
+                ruta: req.path,
+                error: err.message,
+                timestamp: new Date().toISOString()
+            }));
+        }
+
+        res.status(500).json({
+            error: 'Error interno del servidor'
         });
     });
 

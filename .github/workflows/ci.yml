@@ -1,5 +1,4 @@
-# Pipeline CI/CD: se ejecuta en cada push y pull request.
-name: CI/CD
+name: CI/CD Pipeline - DevOps ITLA
 
 on:
   push:
@@ -7,32 +6,115 @@ on:
   pull_request:
     branches: [ main ]
 
-permissions:
-  contents: read
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ${{ github.repository }}
+  NTFY_TOPIC: itla-devops-gilbert-2026
 
 jobs:
-  build-test:
-    name: Construcción y pruebas
+  ci-calidad-y-pruebas:
+    name: Lint y Pruebas Automatizadas
     runs-on: ubuntu-latest
-
     steps:
-      - name: Descargar repositorio
+      - name: Descargar código
         uses: actions/checkout@v4
 
-      - name: Configurar Node.js
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: npm
+          cache: 'npm'
 
       - name: Instalar dependencias
         run: npm ci
 
-      - name: Análisis estático
+      - name: Análisis estático (ESLint)
         run: npm run lint
 
-      - name: Pruebas automatizadas
+      - name: Ejecutar pruebas y cobertura (Jest)
         run: npm test
 
-      - name: Construir imagen Docker
-        run: docker build -t plantilla-devops-itla:${{ github.sha }} .
+      - name: Alerta por fallo en CI
+        if: failure()
+        run: |
+          curl -H "Title: Fallo en Pipeline CI" -H "Priority: high" \
+            -d "Fallo en Lint o Pruebas en ${{ github.repository }} (rama${{ github.ref_name }})" \
+            https://ntfy.sh/${{ env.NTFY_TOPIC }}
+
+  docker-build-y-ghcr:
+    name: Construir, Probar y Publicar en GHCR
+    runs-on: ubuntu-latest
+    needs: ci-calidad-y-pruebas
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Descargar código
+        uses: actions/checkout@v4
+
+      - name: Construir imagen y ejecutar Smoke Test
+        run: |
+          docker build -t test-local .
+          docker run -d --name smoke-test -p 3000:3000 test-local
+          sleep 5
+          curl -fsS http://localhost:3000/health
+          curl -fsS http://localhost:3000/metrics
+          docker rm -f smoke-test
+
+      - name: Iniciar sesión en GitHub Container Registry (GHCR)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Extraer metadatos y tags de Docker
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+
+      - name: Publicar imagen en GHCR (solo en main)
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+
+      - name: Alerta por fallo en Docker/GHCR
+        if: failure()
+        run: |
+          curl -H "Title: Fallo en Build Docker/GHCR" -H "Priority: high" \
+            -d "Error construyendo, probando o publicando la imagen en ${{ github.repository }}" \
+            https://ntfy.sh/${{ env.NTFY_TOPIC }}
+
+  despliegue-continuo:
+    name: Despliegue Automatizado (CD)
+    runs-on: ubuntu-latest
+    needs: docker-build-y-ghcr
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    steps:
+      - name: Disparar despliegue en Render
+        env:
+          RENDER_DEPLOY_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -n "$RENDER_DEPLOY_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_DEPLOY_HOOK"
+            echo "Despliegue disparado correctamente en Render."
+          else
+            echo "RENDER_DEPLOY_HOOK no configurado todavia. Omitiendo disparo remoto."
+          fi
+
+      - name: Notificar despliegue exitoso
+        if: success()
+        run: |
+          curl -H "Title: Despliegue Exitoso" \
+            -d "Nueva imagen publicada en GHCR y despliegue disparado para ${{ github.repository }}" \
+            https://ntfy.sh/${{ env.NTFY_TOPIC }}
