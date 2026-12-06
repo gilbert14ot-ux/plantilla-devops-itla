@@ -1,0 +1,17 @@
+services:
+  app:
+    image: ghcr.io/gilbert14ot-ux/plantilla-devops-itla:latest
+    build: .
+    container_name: devops-app
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - ALERT_WEBHOOK_URL=https://ntfy.sh/itla-devops-gilbert-2026
+    volumes:
+      - devops-data:/app/database
+    restart: unless-stopped
+
+volumes:
+  devops-data:

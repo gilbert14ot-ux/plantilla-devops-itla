@@ -1,0 +1,33 @@
+name: Monitoreo y Alertas (Health Check)
+
+on:
+  schedule:
+    - cron: '*/30 * * * *'
+  workflow_dispatch:
+
+env:
+  NTFY_TOPIC: itla-devops-gilbert-2026
+
+jobs:
+  health-check:
+    name: Verificar disponibilidad de la app
+    runs-on: ubuntu-latest
+    steps:
+      - name: Comprobar endpoint /health
+        env:
+          APP_URL: ${{ secrets.APP_URL }}
+        run: |
+          if [ -z "$APP_URL" ]; then
+            echo "Configura el secret APP_URL con la URL de produccion."
+            exit 0
+          fi
+
+          STATUS=$(curl -s -o /dev/null -w "\%{http_code}" "$APP_URL/health")
+          echo "HTTP Status recibido: $STATUS"
+
+          if [ "$STATUS" -ne 200 ]; then
+            curl -H "Title: ALERTA - Servicio Caido" -H "Priority: urgent" \
+              -d "El endpoint $APP_URL/health respondio con HTTP$STATUS" \
+              https://ntfy.sh/${{ env.NTFY_TOPIC }}
+            exit 1
+          fi

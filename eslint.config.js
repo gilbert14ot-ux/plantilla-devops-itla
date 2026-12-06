@@ -20,6 +20,7 @@ module.exports = [
                 module: 'readonly',
                 process: 'readonly',
                 console: 'readonly',
+                fetch: 'readonly',
                 __dirname: 'readonly',
                 Date: 'readonly',
                 Boolean: 'readonly',
